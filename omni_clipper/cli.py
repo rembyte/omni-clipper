@@ -5,7 +5,13 @@ from typing import Optional
 import typer
 from omni_clipper.config import load_config, save_default_config, DEFAULT_CONFIG_PATH
 from omni_clipper.converter import html_to_markdown
-from omni_clipper.downloader import download_image, extract_images, get_image_filename
+from omni_clipper.downloader import (
+    download_image,
+    extract_images,
+    get_image_filename,
+    replace_image_urls,
+    clean_invalid_image_links,
+)
 from omni_clipper.extractor import extract_article, fetch_url
 from omni_clipper.storage import (
     ConflictStrategy,
@@ -39,7 +45,7 @@ def clip(
 
     typer.echo(f"📥 Fetching: {url}")
     try:
-        html = fetch_url(url)
+        html = fetch_url(url, cookies=config.cookies)
     except Exception as e:
         typer.echo(f"❌ Failed to fetch URL: {e}", err=True)
         raise typer.Exit(1)
@@ -57,6 +63,7 @@ def clip(
         safe_title = sanitize_filename(article.title)
         assets_dir = kb_path / config.assets_folder / safe_title
 
+        url_replacements = {}
         for idx, img in enumerate(images, 1):
             img_filename = get_image_filename(img.original_url, idx)
             img_path = assets_dir / img_filename
@@ -65,13 +72,17 @@ def clip(
                 if download_image(img.original_url, img_path):
                     # Replace URL in markdown with relative path
                     relative_path = Path(config.assets_folder) / safe_title / img_filename
-                    article.markdown = article.markdown.replace(
-                        f"![]({img.original_url})",
-                        f"![]({relative_path.as_posix()})"
-                    )
+                    url_replacements[img.original_url] = relative_path.as_posix()
                     typer.echo(f"   ✓ Downloaded: {img_filename}")
                 else:
-                    typer.echo(f"   ⚠️  Failed: {img.original_url}")
+                    typer.echo(f"   ⚠️  Failed: {img.original_url[:80]}...")
+
+        # Batch replace all URLs after downloading
+        if url_replacements:
+            article.markdown = replace_image_urls(article.markdown, url_replacements)
+
+        # Clean up invalid image links (article links masquerading as images)
+        article.markdown = clean_invalid_image_links(article.markdown)
     else:
         typer.echo("   No images found")
 

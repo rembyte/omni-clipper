@@ -25,12 +25,24 @@ wheels/
 venv/
 ENV/
 
+# Testing & coverage
+.coverage
+.pytest_cache/
+.coverage.*
+htmlcov/
+
 # IDE
 .vscode/
 .idea/
 *.swp
 *.swo
 
+# Claude
+.claude/
+
 # OS
 .DS_Store
 Thumbs.db
+
+# Superpowers development docs
+docs/superpowers/

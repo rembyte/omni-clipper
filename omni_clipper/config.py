@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional
 from pydantic import BaseModel, Field
 
 DEFAULT_CONFIG_PATH = Path.home() / ".config" / "omni-clipper" / "config.json"
@@ -11,6 +11,7 @@ class Config(BaseModel):
     default_folder: str = "clipper"
     assets_folder: str = "assets"
     filename_conflict_strategy: str = Field(default="prompt", pattern="^(prompt|overwrite|rename)$")
+    cookies: Dict[str, str] = {}
 
 
 def load_config(config_path: Optional[Path] = None) -> Config:
